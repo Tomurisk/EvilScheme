@@ -33,7 +33,7 @@ jobs:
           path: theos/sdks
 
       - name: Install dependencies
-        run: HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 HOMEBREW_NO_AUTO_UPDATE=1 brew install make xz ldid
+        run: HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK=1 HOMEBREW_NO_AUTO_UPDATE=1 brew install make xz ldid dpkg
 
       - name: Update version in control file
         run: |
@@ -42,11 +42,18 @@ jobs:
       - name: Build package (rootless)
         run: |
           export THEOS="$PWD/theos"
+          rm -rf packages/*.deb fix_deb
           gmake clean
           gmake -C EvilKit FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
           gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless \
             ADDITIONAL_OBJCFLAGS="-F$PWD/EvilKit/.theos/obj" \
             ADDITIONAL_LDFLAGS="-F$PWD/EvilKit/.theos/obj"
+
+          DEB_FILE=$(ls packages/*_iphoneos-arm64.deb)
+          dpkg-deb -R "$DEB_FILE" fix_deb
+          mv fix_deb/var/jb/var/jb/Library/Frameworks fix_deb/var/jb/Library/
+          rm -rf fix_deb/var/jb/var
+          dpkg-deb -b fix_deb "$DEB_FILE"
 
       - name: Create Release and upload .deb
         uses: softprops/action-gh-release@v2
