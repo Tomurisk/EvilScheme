@@ -27,9 +27,9 @@ jobs:
       - name: Checkout SDKs
         uses: actions/checkout@v4
         with:
-          repository: xybp888/iOS-SDKs
+          repository: theos/sdks
           ref: master
-          sparse-checkout: iPhoneOS15.5.sdk
+          sparse-checkout: iPhoneOS14.5.sdk
           path: theos/sdks
 
       - name: Install dependencies
@@ -39,12 +39,14 @@ jobs:
         run: |
           sed -i '' "s/^Version:.*/Version: 19.07.2002.${{ github.run_number }}/" control
 
-      - name: Fix SDK target in Makefiles
-        run: |
-          find . -maxdepth 2 -name "Makefile" -exec sed -i '' "s/iphone:clang:14.5:14.5/iphone:clang:latest:14.5/g" {} +
-
       - name: Build package (rootless)
-        run: THEOS=theos gmake clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+        run: |
+          export THEOS="$PWD/theos"
+          gmake clean
+          gmake -C EvilKit FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+          gmake package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless \
+            ADDITIONAL_OBJCFLAGS="-F$PWD/EvilKit/.theos/obj" \
+            ADDITIONAL_LDFLAGS="-F$PWD/EvilKit/.theos/obj"
 
       - name: Create Release and upload .deb
         uses: softprops/action-gh-release@v2
